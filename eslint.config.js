@@ -82,5 +82,36 @@ module.exports = [
                 "ignore": [0, 1, 2, -1, 3, -2]
             }]
         }
+    },
+    {
+        files: ["spec/**/*.js"],
+        languageOptions: {
+            globals: {
+                beforeAll: "readonly",
+                afterAll: "readonly",
+                pending: "readonly",
+                spyOn: "readonly",
+                expectAsync: "readonly",
+                jasmine: "readonly",
+                __dirname: "readonly",
+                process: "readonly",
+                Buffer: "readonly",
+                Headers: "readonly",
+                Request: "readonly",
+                Response: "readonly",
+                setTimeout: "readonly",
+                clearTimeout: "readonly"
+            }
+        },
+        rules: {
+            "dot-notation": "off", // specs read options by their real names, such as translation.default
+            "init-declarations": "off", // specs declare in describe and assign in beforeEach
+            "no-invalid-this": "off", // a fetch wrapper passes its own this on with apply
+            "no-magic-numbers": "off", // HTTP statuses, timeouts and counts are the data under test
+            "no-negated-condition": "off", // spec helpers keep the branch order of the code they mirror
+            "no-useless-assignment": "off", // a spec resets a value to null in catch, so the reader sees both outcomes
+            "no-var": "off", // a spec copies Parse Server 9.12.0's AdapterLoader code word for word
+            "require-await": "off" // fakes are async to match the signature of fetch
+        }
     }
 ];

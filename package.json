@@ -1,8 +1,11 @@
 {
   "name": "@plr2388/parse-server-sendinblue-email-adapter",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "description": "Used to send Parse Server password reset and validation emails through SendinBlue",
   "main": "index.js",
+  "files": [
+    "index.js"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/PLR2388/parse-server-sendinblue-email-adapter.git"
@@ -16,19 +19,31 @@
   ],
   "author": "plr2388",
   "license": "MIT",
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "bugs": {
     "url": "https://github.com/PLR2388/parse-server-sendinblue-email-adapter/issues"
   },
   "homepage": "https://github.com/PLR2388/parse-server-sendinblue-email-adapter#readme",
   "dependencies": {
-    "@getbrevo/brevo": "^3.0.1"
+    "@getbrevo/brevo": "^6.4.0"
+  },
+  "peerDependencies": {
+    "parse-server": "^9.0.0"
+  },
+  "peerDependenciesMeta": {
+    "parse-server": {
+      "optional": true
+    }
   },
   "devDependencies": {
-    "jasmine": "^5.5.0",
-    "eslint": "^9.17.0",
-    "@eslint/js": "^9.17.0"
+    "jasmine": "^7.1.0",
+    "eslint": "^10.17.0",
+    "@eslint/js": "^10.0.1"
   },
   "scripts": {
-    "test": "jasmine"
+    "test": "jasmine",
+    "lint": "eslint ."
   }
 }

@@ -2,14 +2,28 @@ This is a fork from @seeck/parse-server-sendinblue-email-adapter
 
 # @plr2388/parse-server-sendinblue-email-adapter
 
+[![CI](https://github.com/PLR2388/parse-server-sendinblue-email-adapter/actions/workflows/ci.yml/badge.svg)](https://github.com/PLR2388/parse-server-sendinblue-email-adapter/actions/workflows/ci.yml)
+
 Used to send Parse Server password reset emails and verification emails through [Brevo](https://www.brevo.com/) (formerly SendinBlue).
 
-> **Note:** This adapter uses the official `@getbrevo/brevo` SDK.
+> **Note:** This adapter uses the official `@getbrevo/brevo` SDK (v6.x compatible) through one `BrevoClient` per adapter and `transactionalEmails.sendTransacEmail`. A send resolves with what the SDK returns, unchanged: in v6 that is the parsed body (`{ messageId }`).
+
+> **Sendinblue is now Brevo.** Sendinblue renamed itself Brevo. This package keeps its old name; it uses Brevo's API through the `@getbrevo/brevo` SDK and the API key of your Brevo account.
 
 ### Installation
 ```
 npm install @plr2388/parse-server-sendinblue-email-adapter --save
 ```
+
+### Requirements
+
+- Node.js: 22.13.0 or later (checked on Node 22, 24 and 26).
+- Parse Server: 9 (`parse-server` `^9.0.0`, an optional peer dependency).
+- Brevo SDK: `@getbrevo/brevo` 6 (`^6.4.0`), installed with this package.
+
+### Sender domain
+
+Authenticate the domain of `fromEmail` in your Brevo account before you send: add the domain under Settings > Senders, Domains, IPs > Domains, then let Brevo add its Brevo code, DKIM and DMARC records to your DNS, automatically or by hand. Authentication improves deliverability and protects your domain from spoofing. A domain of a free email service, such as `gmail.com`, cannot be authenticated, so do not use such an address as `fromEmail`. See Brevo's guide: [Authenticate your domain with Brevo](https://help.brevo.com/hc/en-us/articles/12163873383186-Authenticate-your-domain-with-Brevo-Brevo-code-DKIM-DMARC).
 
 ### Configuration
 ```javascript
@@ -19,7 +33,7 @@ var api = new ParseServer({
   appName: "My App",
   // The options for the email adapter
   emailAdapter: {
-    module: "@plr2388/parse-server-sendinblue-adapter",
+    module: "@plr2388/parse-server-sendinblue-email-adapter",
     options: {
       // The API key of your Brevo account (required)
       // WARNING: USE ENVIRONMENT VARIABLE HERE !!! DO NOT EXPOSE YOUR API_KEY !!!
@@ -117,6 +131,22 @@ var api = new ParseServer({
 });
 ```
 
+### What Parse Server passes to the adapter
+
+Read from the source of Parse Server 9.12.0: `src/Controllers/UserController.js`, `src/cloud-code/Parse.Cloud.js` and `src/Adapters/AdapterLoader.js`.
+
+- `sendVerificationEmail({ appName, link, user })`: `user` is the Parse user; the adapter reads its fields with `user.get(<field>)`. There is no `to`.
+- `sendPasswordResetEmail({ appName, link, user })`: the same three fields. There is no `to`.
+- `sendMail(data)`: called by `Parse.Cloud.sendEmail(data)` with the object your Cloud Code passes, unchanged, for example `{ from, to, subject, text }`. There is no `user`, `appName` or `link`, and `from` is ignored: the sender is `fromName` and `fromEmail`.
+- Can be missing: `user.get("email")` in a password reset, when Parse Server found the user by a username and the user has no email (the adapter then has no address to send to); `html` in `sendMail`.
+- Parse Server logs a rejected `sendVerificationEmail` or `sendPasswordResetEmail` as `Failed to send verification email` or `Failed to send password reset email`, and the user's request does not fail. `Parse.Cloud.sendEmail` returns the promise of `sendMail` to your Cloud Code.
+
+### Errors
+
+- A missing or wrong option throws an `Error` when the adapter factory is called, that is when Parse Server starts, never at send time. Its `.message` names what to set, for example: `SendinBlueAdapter requires: an API key, a default email for the sender, a default name for the sender and the translation default options.`
+- A failed send prints one line with `console.log`: `SendinBlueAdapter send failed: <status> <message>`, with the API key replaced by `***`.
+- The promise of the send function then rejects with the error of the Brevo SDK, unchanged. Parse Server logs a rejected verification or password reset email and does not fail the user's request; `Parse.Cloud.sendEmail` passes the rejection to your Cloud Code.
+
 ### Supported variables
 
 The following variables in a template or a text in ParseServer options are replaced by their associated value automatically:
@@ -169,12 +199,19 @@ Same thing for the texts : passwordResetTextPart, passwordResetHtmlPart, verific
 
 ### Tests
 
-The test file `spec/sendinblue_adapter_spec.js` allows you to test the module without deploying a parse-server. It tests several configurations: with templates, with plain/html text, etc.
-
-To run integration tests that actually send emails, update the variables in the **customization part** of the test file with your own Brevo account credentials, template IDs, and email addresses. Then run:
+The test file `spec/sendinblue_adapter_spec.js` includes unit tests that mock the Brevo API so they run without requiring live credentials. To run the tests:
 
 ```
 npm test
 ```
 
-**Note:** Without valid Brevo API credentials, only the configuration validation tests (12 tests) will pass. The integration tests (20 tests) require a valid API key to send actual emails.
+All tests should pass without any external API key configuration.
+
+### Maintenance
+
+Dependency updates come from Dependabot, chosen over Renovate because it is built into GitHub: no app to install, and one configuration file, `.github/dependabot.yml`.
+
+1. Every week, Dependabot opens at most two pull requests: one that groups the npm dependency updates, and one that groups the GitHub Actions updates.
+2. The CI workflow runs on each of them: tests, lint and the package check on Node 22, 24 and 26.
+3. Nothing merges a pull request automatically. The owner merges it by hand, only when every check is green; a pull request with a failing check stays open until a fix makes it green, or is closed.
+4. A release is made from master: the owner sets the new version in `package.json`, adds it to `CHANGELOG.md` and pushes the tag `vX.Y.Z`; the Publish workflow then runs the tests and publishes the package to npm with provenance.

@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0 - Unreleased
+## 2.0.0 - 2026-12-18
 
 - Configuration errors are now thrown as `Error` objects with the same texts as before; code that compared the thrown value to a string must now read `.message`.
 - A failed send now prints one line, `SendinBlueAdapter send failed: <status> <message>`, instead of the whole SDK error, and never prints the API key.

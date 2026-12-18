@@ -106,6 +106,9 @@ module.exports = [
         rules: {
             "dot-notation": "off", // specs read options by their real names, such as translation.default
             "init-declarations": "off", // specs declare in describe and assign in beforeEach
+            "max-lines": "off", // a spec file holds every case of one subject
+            "max-lines-per-function": "off", // a describe callback holds a whole suite
+            "max-params": "off", // a spec helper takes the send, its options and the expected values
             "no-invalid-this": "off", // a fetch wrapper passes its own this on with apply
             "no-magic-numbers": "off", // HTTP statuses, timeouts and counts are the data under test
             "no-negated-condition": "off", // spec helpers keep the branch order of the code they mirror
